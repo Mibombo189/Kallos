@@ -1,0 +1,96 @@
+appId: org.kallos.app
+productName: Kallos
+copyright: Copyright © 2026 Pantheon Labs
+directories:
+  # One folder per version, so a build never overwrites an earlier one
+  # (release\win-unpacked is the 0.4.0 copy still in daily use).
+  output: release/${version}
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+extraResources:
+  - from: resources/completion
+    to: completion
+  # Hunspell dictionaries for spell check (SCOWL, MIT AND BSD; see each folder's license).
+  - from: resources/dictionaries
+    to: dictionaries
+  - from: resources/icon.png
+    to: icon.png
+  - from: resources/splash.html
+    to: splash.html
+  # llama.cpp llama-server (Vulkan build, MIT) for the built-in local AI; the model itself is downloaded on request.
+  - from: resources/llama
+    to: llama
+    # llama.cpp picks the best CPU build at start-up; builds for rare chips fall back to the next best one.
+    filter:
+      - '**/*'
+      - '!ggml-cpu-piledriver.dll'
+      - '!ggml-cpu-ivybridge.dll'
+      - '!ggml-cpu-cannonlake.dll'
+      - '!ggml-cpu-cascadelake.dll'
+      - '!ggml-cpu-cooperlake.dll'
+      - '!ggml-cpu-sapphirerapids.dll'
+npmRebuild: false
+# The interface is English only; the other 54 Chromium locale files were 48 MB.
+electronLanguages: [en-US]
+win:
+  icon: build/icon.ico
+  executableName: Kallos
+  # The portable zip; the installer has its own name under nsis.
+  artifactName: Kallos-${version}-win-${arch}-portable.${ext}
+  target:
+    - target: nsis
+      arch: [x64]
+    # No-install copy: unzip anywhere and run Kallos.exe; it keeps its data in a "data" folder
+    # beside Kallos.exe (portableDataDir in src/main/installation.ts).
+    - target: zip
+      arch: [x64]
+  # Signed only when CSC_LINK (the .pfx) and CSC_KEY_PASSWORD are set, see README "Release builds".
+  # publisherName is also what the updater requires of every downloaded update.
+  signtoolOptions:
+    publisherName: Pantheon Labs
+    signingHashAlgorithms: [sha256]
+afterPack: scripts/after-pack.cjs
+# Version strings, then a fresh signature for Kallos.exe, and signatures for every unsigned DLL/EXE.
+afterSign: scripts/after-sign.cjs
+nsis:
+  oneClick: false
+  # "Program Files" for all users: Windows asks for permission and shows the logo and the publisher.
+  perMachine: true
+  # The wizard pages (maintenance, local AI, requirements, license, shortcuts) and
+  # "Remove everything" are in build/installer.nsh; downloads are checked by build/kallos-setup.ps1.
+  include: build/installer.nsh
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerSidebar: build/installerSidebar.bmp
+  uninstallerSidebar: build/installerSidebar.bmp
+  installerHeader: build/installerHeader.bmp
+  shortcutName: Kallos
+  # The desktop shortcut is a choice on the Options page (build/installer.nsh removes it when unticked).
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  artifactName: Kallos-Setup-${version}.exe
+  uninstallDisplayName: Kallos
+fileAssociations:
+  - ext: tex
+    name: Kallos.tex
+    description: LaTeX document
+    icon: build/icon.ico
+    role: Editor
+  - ext: bib
+    name: Kallos.bib
+    description: BibTeX database
+    icon: build/icon.ico
+    role: Editor
+# kallos://join/… invitation links (texide:// from before the rename still works). On Windows
+# build/installer.nsh registers them: electron-builder does that only on macOS and Linux.
+protocols:
+  - name: Kallos invitation
+    schemes: [kallos, texide]
+# Where updates are published. Not decided yet: an address ending in ".invalid" turns update
+# checks off (src/main/updater.ts) until this is replaced with the real one.
+publish:
+  provider: generic
+  url: https://updates.kallos.invalid/

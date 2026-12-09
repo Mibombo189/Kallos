@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+    <title>Kallos</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+        font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+        user-select: none;
+        -webkit-app-region: drag;
+      }
+      .card {
+        position: absolute;
+        inset: 14px;
+        border-radius: 22px;
+        overflow: hidden;
+        background: radial-gradient(120% 90% at 20% 10%, #3b1a7a 0%, #1b1033 55%, #0b1a24 100%);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+        display: grid;
+        place-items: center;
+        animation: card-in 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+      }
+      .card.out {
+        animation: card-out 0.26s ease-in forwards;
+      }
+      @keyframes card-in {
+        from {
+          opacity: 0;
+          transform: scale(0.92) translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes card-out {
+        to {
+          opacity: 0;
+          transform: scale(1.03);
+        }
+      }
+      /* Slow aurora drifting behind everything */
+      .aurora {
+        position: absolute;
+        inset: -40%;
+        background: conic-gradient(from 0deg, rgba(124, 58, 237, 0.25), rgba(14, 116, 144, 0.22), rgba(245, 165, 36, 0.12), rgba(124, 58, 237, 0.25));
+        filter: blur(60px);
+        animation: spin 12s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .content {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+      .logo {
+        width: 112px;
+        height: 112px;
+        filter: drop-shadow(0 10px 24px rgba(91, 33, 182, 0.55));
+        animation: float 3.2s ease-in-out 1.2s infinite;
+      }
+      @keyframes float {
+        50% {
+          transform: translateY(-5px);
+        }
+      }
+      .tile {
+        transform-origin: 256px 256px;
+        animation: tile-in 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.1s both;
+      }
+      @keyframes tile-in {
+        from {
+          opacity: 0;
+          transform: scale(0.6) rotate(-8deg);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      /* The K is written stroke by stroke */
+      .stem {
+        transform-origin: 193px 400px;
+        animation: grow 0.45s cubic-bezier(0.3, 0.8, 0.3, 1) 0.45s both;
+      }
+      @keyframes grow {
+        from {
+          transform: scaleY(0);
+          opacity: 0;
+        }
+        to {
+          transform: none;
+          opacity: 1;
+        }
+      }
+      .arm,
+      .leg {
+        stroke-dasharray: 400;
+        stroke-dashoffset: 400;
+      }
+      .arm {
+        animation: draw 0.45s ease-out 0.85s forwards;
+      }
+      .leg {
+        animation: draw 0.6s ease-out 1.05s forwards;
+      }
+      @keyframes draw {
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+      .spark {
+        transform-origin: 384px 118px;
+        animation: spark-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.6) 1.5s both, twinkle 2.4s ease-in-out 2.1s infinite;
+      }
+      @keyframes spark-in {
+        from {
+          transform: scale(0) rotate(-90deg);
+          opacity: 0;
+        }
+        to {
+          transform: none;
+          opacity: 1;
+        }
+      }
+      @keyframes twinkle {
+        50% {
+          transform: scale(0.72) rotate(45deg);
+          opacity: 0.75;
+        }
+      }
+      .word {
+        display: flex;
+        font-family: Cambria, 'Palatino Linotype', Georgia, serif;
+        font-size: 40px;
+        letter-spacing: 3px;
+        color: #f5f0ff;
+        text-shadow: 0 2px 18px rgba(168, 85, 247, 0.45);
+      }
+      .word span {
+        display: inline-block;
+        opacity: 0;
+        transform: translateY(12px);
+        animation: letter 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+      }
+      @keyframes letter {
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .tag {
+        margin-top: -8px;
+        font-size: 12px;
+        letter-spacing: 2.5px;
+        text-transform: uppercase;
+        color: rgba(233, 222, 255, 0.62);
+        opacity: 0;
+        animation: fade 0.6s ease 1.9s forwards;
+      }
+      @keyframes fade {
+        to {
+          opacity: 1;
+        }
+      }
+      .bar {
+        position: relative;
+        width: 190px;
+        height: 3px;
+        margin-top: 6px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        opacity: 0;
+        animation: fade 0.4s ease 0.6s forwards;
+      }
+      .bar::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 40%;
+        border-radius: 3px;
+        background: linear-gradient(90deg, transparent, #c4b5fd, #fde68a, transparent);
+        animation: slide 1.25s ease-in-out infinite;
+      }
+      @keyframes slide {
+        from {
+          left: -40%;
+        }
+        to {
+          left: 100%;
+        }
+      }
+      .status {
+        height: 16px;
+        font-size: 12px;
+        color: rgba(233, 222, 255, 0.55);
+        transition: opacity 0.2s;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card" id="card">
+      <div class="aurora"></div>
+      <div class="content">
+        <svg class="logo" viewBox="0 0 512 512" aria-hidden="true">
+          <defs>
+            <linearGradient id="kbg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#2b1260" />
+              <stop offset="0.55" stop-color="#5b21b6" />
+              <stop offset="1" stop-color="#0e7490" />
+            </linearGradient>
+            <radialGradient id="kglow" cx="0.28" cy="0.22" r="0.85">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="0.26" />
+              <stop offset="0.6" stop-color="#ffffff" stop-opacity="0.04" />
+              <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="kink" x1="0" y1="0" x2="0.3" y2="1">
+              <stop offset="0" stop-color="#ffffff" />
+              <stop offset="1" stop-color="#e4d4ff" />
+            </linearGradient>
+            <linearGradient id="kgold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#fff1b8" />
+              <stop offset="1" stop-color="#f5a524" />
+            </linearGradient>
+          </defs>
+          <g class="tile">
+            <rect x="16" y="16" width="480" height="480" rx="118" fill="url(#kbg)" />
+            <rect x="16" y="16" width="480" height="480" rx="118" fill="url(#kglow)" />
+            <rect x="17.5" y="17.5" width="477" height="477" rx="116.5" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="3" />
+          </g>
+          <path class="stem" d="M172 118 C 180 104, 206 104, 214 118 L 216 394 C 208 410, 180 410, 170 394 Z" fill="url(#kink)" />
+          <path class="arm" d="M216 282 C 262 246, 314 186, 350 116" stroke="url(#kink)" stroke-width="20" stroke-linecap="round" fill="none" />
+          <path class="leg" d="M238 268 C 284 298, 302 350, 330 384 C 350 408, 378 414, 404 396" stroke="url(#kink)" stroke-width="30" stroke-linecap="round" fill="none" />
+          <path class="spark" d="M384 84 C 388 106, 396 114, 418 118 C 396 122, 388 130, 384 152 C 380 130, 372 122, 350 118 C 372 114, 380 106, 384 84 Z" fill="url(#kgold)" />
+        </svg>
+        <div class="word" id="word"></div>
+        <div class="tag">the beauty of LaTeX</div>
+        <div class="bar"></div>
+        <div class="status" id="status">Starting…</div>
+      </div>
+    </div>
+    <script>
+      // Letters of the name appear one after another.
+      const word = document.getElementById('word')
+      ;[...'Kallos'].forEach((ch, i) => {
+        const s = document.createElement('span')
+        s.textContent = ch
+        s.style.animationDelay = 1.15 + i * 0.08 + 's'
+        word.appendChild(s)
+      })
+      const status = document.getElementById('status')
+      window.setStatus = (text) => {
+        status.style.opacity = 0
+        setTimeout(() => {
+          status.textContent = text
+          status.style.opacity = 1
+        }, 120)
+      }
+      window.fadeOut = () => document.getElementById('card').classList.add('out')
+    </script>
+  </body>
+</html>

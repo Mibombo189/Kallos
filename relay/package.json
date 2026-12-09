@@ -1,0 +1,10 @@
+{
+  "name": "kallos-relay",
+  "version": "0.2.0",
+  "description": "Relay server for Kallos collaboration (forwards end-to-end encrypted frames).",
+  "type": "module",
+  "main": "kallos-relay.mjs",
+  "scripts": { "start": "node kallos-relay.mjs" },
+  "dependencies": { "ws": "^8.23.1" },
+  "license": "GPL-3.0-or-later"
+}

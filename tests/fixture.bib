@@ -1,0 +1,32 @@
+% A comment line with an @ sign: someone@example.com
+@string{ tug = "TUGboat" }
+@comment{ This {whole} block is ignored: @article{nope, title={No}} }
+@preamble{ "\newcommand{\noop}[1]{}" }
+
+@Article{knuth1984,
+  author    = {Donald E. Knuth},
+  title     = {Literate {P}rogramming},
+  journal   = tug # " Journal",
+  year      = 1984,
+  month     = may,
+}
+
+@book{lamport94,
+  author = "Leslie Lamport and M{\"u}ller, Hans",
+  title  = "{\LaTeX}: A Document Preparation System",
+  year   = {1994}
+}
+
+@inproceedings{many-authors,
+  author = {A. One and B. Two and C. Three},
+  title = {Caf\'e \& Na\"{\i}ve {T}ests},
+  year = {2001}
+}
+
+@misc{broken,
+  title = {This brace never closes,
+  year = {2020}
+
+@online( paren:key, title = {Round brackets}, url = {https://example.com/a_b} )
+
+@article{after, title = {After the broken one}}
