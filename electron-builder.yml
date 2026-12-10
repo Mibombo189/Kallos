@@ -47,7 +47,7 @@ win:
     # beside Kallos.exe (portableDataDir in src/main/installation.ts).
     - target: zip
       arch: [x64]
-  # Signed only when CSC_LINK (the .pfx) and CSC_KEY_PASSWORD are set, see README "Release builds".
+  # Signed only when CSC_LINK (the .pfx) and CSC_KEY_PASSWORD are set, see docs/guide.md "Release builds".
   # publisherName is also what the updater requires of every downloaded update.
   signtoolOptions:
     publisherName: Pantheon Labs
