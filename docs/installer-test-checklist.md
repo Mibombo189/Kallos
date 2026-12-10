@@ -20,7 +20,8 @@ Files: `release\1.0.1\Kallos-Setup-1.0.1.exe` and `release\1.0.1\Kallos-1.0.1-wi
 ## 1. Trust the certificate (once per PC, optional)
 
 Without this, everything works, but the permission prompt says "Unknown publisher" and
-installed copies refuse updates. In an **administrator** PowerShell:
+installed copies refuse updates. **Import the certificate only on your own PCs. A PC that trusts
+it accepts anything signed with this key.** In an **administrator** PowerShell:
 
 ```powershell
 Import-Certificate -FilePath $env:USERPROFILE\.pantheon-signing\pantheon-labs.cer -CertStoreLocation Cert:\LocalMachine\Root
@@ -28,7 +29,8 @@ Import-Certificate -FilePath $env:USERPROFILE\.pantheon-signing\pantheon-labs.ce
 ```
 
 On the second PC, copy `pantheon-labs.cer` over and use its path instead. (Never copy the
-`.pfx` or `password.txt`: they are the signing key.)
+`.pfx` or `password.xml`: they are the signing key.) If a PC still trusts the certificate used
+until December 2026, remove it first: see "Release builds" in the [guide](guide.md#release-builds-developers).
 
 ## 2. Fresh install
 

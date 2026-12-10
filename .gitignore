@@ -6,3 +6,11 @@ release/
 *.log
 *.tsbuildinfo
 !tests/fixture-*.log
+# Signing keys and secrets never belong in the repository.
+*.pfx
+*.p12
+*.key
+*.cer
+password*.txt
+password*.xml
+.env

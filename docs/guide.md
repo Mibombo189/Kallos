@@ -307,9 +307,14 @@ so Windows asks for permission once.
 
 ```powershell
 $env:CSC_LINK = "$env:USERPROFILE\.pantheon-signing\pantheon-labs.pfx"
-$env:CSC_KEY_PASSWORD = Get-Content -Raw "$env:USERPROFILE\.pantheon-signing\password.txt"
+$env:CSC_KEY_PASSWORD = [Net.NetworkCredential]::new('', (Import-Clixml "$env:USERPROFILE\.pantheon-signing\password.xml")).Password
 .tools\node\npm.cmd run pack
+Remove-Item Env:CSC_KEY_PASSWORD
 ```
+
+`password.xml` holds the `.pfx` password, encrypted for your Windows account on this PC
+(`Export-Clixml`), so it opens nowhere else. Keep the password in a password manager too: it is
+the only way to use the `.pfx` on another PC or after the account is reset.
 
 The output goes to `release\<version>\`: `Kallos-Setup-<version>.exe`, the portable zip,
 `latest.yml` and the `.blockmap`. To publish an update, upload the setup, `latest.yml` and the
@@ -317,12 +322,28 @@ The output goes to `release\<version>\`: `Kallos-Setup-<version>.exe`, the porta
 copies refuse it as an update.
 
 The certificate (`pantheon-labs.cer`, "CN=Pantheon Labs", valid until December 2031) is
-self-made. A PC trusts it, shows "Pantheon Labs" in the permission prompt and accepts updates
+self-made. It is not a certificate authority: it can sign programs, but it cannot issue other
+certificates. A PC trusts it, shows "Pantheon Labs" in the permission prompt and accepts updates
 only after this is run once in an administrator PowerShell in that folder:
+
+> **Import the certificate only on your own PCs. A PC that trusts it accepts anything signed
+> with this key.**
 
 ```powershell
 Import-Certificate -FilePath pantheon-labs.cer -CertStoreLocation Cert:\LocalMachine\Root
 Import-Certificate -FilePath pantheon-labs.cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher
+```
+
+The certificate used until December 2026 (thumbprint `34C7D5465F644C14C0210329EE6D5B99BA022CF9`)
+was also a certificate authority. Remove it from every PC that trusted it, in an administrator
+PowerShell:
+
+```powershell
+$old = '34C7D5465F644C14C0210329EE6D5B99BA022CF9'
+foreach ($store in 'Root', 'TrustedPublisher') {
+  $cert = "Cert:\LocalMachine\$store\$old"
+  if (Test-Path $cert) { Remove-Item $cert }
+}
 ```
 
 For public releases, replace the `.pfx` with one from a certificate authority issued to
