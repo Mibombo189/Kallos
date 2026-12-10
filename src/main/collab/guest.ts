@@ -6,7 +6,7 @@ import { app, safeStorage, type WebContents } from 'electron'
 import { existsSync, mkdirSync, promises as fsp, readdirSync, readFileSync, statSync, writeFileSync } from 'fs'
 import { basename, dirname, join, relative, resolve, sep } from 'path'
 import WebSocket from 'ws'
-import { UNSHARED, type GuestState, type InvitePayload, type ManifestEntry } from '@shared/collab'
+import { isProtectedPath, UNSHARED, type GuestState, type InvitePayload, type ManifestEntry } from '@shared/collab'
 import { log } from '../log'
 import { deriveKeys, newNonce, parsePlain, plain, SecureChannel } from './channel'
 
@@ -64,6 +64,16 @@ function mirrorAbs(rel: string): string | null {
   return abs.toLowerCase().startsWith(m.toLowerCase() + sep) ? abs : null
 }
 
+/**
+ * May the owner put this project path into our local copy? Protected paths may not: latexmk runs a
+ * latexmkrc as Perl on every build, so a malicious owner could otherwise run code on a collaborator's
+ * computer the moment they open the shared project (it compiles on its own). The owner cannot edit
+ * these files on a collaborator anyway — the host blocks the reverse direction with the same check.
+ */
+export function acceptsFromOwner(rel: string): boolean {
+  return !isProtectedPath(rel)
+}
+
 function send(msg: unknown): void {
   if (ws && chan && ws.readyState === ws.OPEN) ws.send(chan.seal(msg), { binary: true })
 }
@@ -110,13 +120,16 @@ async function syncManifest(files: ManifestEntry[]): Promise<void> {
   // Remove what the owner deleted (keep our own build output).
   for (const abs of listMirror(state.mirror).reverse()) {
     const rel = relative(state.mirror, abs).split(sep).join('/')
-    if (wanted.has(rel) || UNSHARED.test(rel)) continue
+    if (UNSHARED.test(rel)) continue
+    // Keep wanted files, but a protected path (e.g. latexmkrc) must never survive in the copy, even if
+    // the owner lists it — an older version, or one slipped in before this check, is deleted here.
+    if (wanted.has(rel) && acceptsFromOwner(rel)) continue
     if (/\.pdf$/i.test(rel) && existsSync(abs.replace(/\.pdf$/i, '.tex'))) continue
     try {
       const st = statSync(abs)
       if (st.isDirectory()) {
         if (!readdirSync(abs).length) await fsp.rmdir(abs)
-      } else if (meta.has(rel)) {
+      } else if (meta.has(rel) || !acceptsFromOwner(rel)) {
         await fsp.rm(abs, { force: true })
         meta.delete(rel)
       }
@@ -125,6 +138,7 @@ async function syncManifest(files: ManifestEntry[]): Promise<void> {
     }
   }
   for (const f of files) {
+    if (!acceptsFromOwner(f.p)) continue
     const abs = mirrorAbs(f.p)
     if (!abs) continue
     if (f.dir) {
@@ -150,6 +164,9 @@ function checkSynced(): void {
 
 async function writeFile(m: Record<string, unknown>): Promise<void> {
   const rel = String(m.p)
+  // The owner must not drop a latexmkrc (or other protected file) into our copy, even unasked: never
+  // requested, so no pending "get" to settle here. See acceptsFromOwner.
+  if (!acceptsFromOwner(rel)) return
   const abs = mirrorAbs(rel)
   try {
     if (!abs || m.missing || live.has(rel)) return

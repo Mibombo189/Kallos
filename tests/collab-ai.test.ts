@@ -2,6 +2,7 @@
 import { decodeInvite, encodeInvite, isProtectedPath, UNSHARED, type InvitePayload } from '@shared/collab'
 import { aiConfig, DEFAULT_SETTINGS, SAFE_URL } from '@shared/types'
 import { deriveKeys, newNonce, SecureChannel } from '../src/main/collab/channel'
+import { acceptsFromOwner } from '../src/main/collab/guest'
 import { toOpenAiMessages } from '../src/main/aiConvert'
 
 let failed = 0
@@ -34,6 +35,13 @@ export default async function run(): Promise<number> {
   check('latexmk rc files and unshared folders are protected', blocked.every(isProtectedPath), blocked.filter((p) => !isProtectedPath(p)))
   const allowed = ['main.tex', 'chapters/intro.tex', 'latexmkrc.tex', 'notes/latexmkrc-help.md', 'figures/plot.pdf']
   check('ordinary project files are not protected', !allowed.some(isProtectedPath), allowed.filter(isProtectedPath))
+
+  // ---- a collaborator must not accept a latexmkrc (or other protected file) from the owner:
+  // latexmk runs it as Perl on the auto-compile, which would be code execution on the collaborator.
+  const fromOwnerBlocked = ['latexmkrc', '.latexmkrc', 'chapters/latexmkrc', 'LatexmkRC', '.git/config']
+  check('collaborator refuses protected files from the owner', !fromOwnerBlocked.some(acceptsFromOwner), fromOwnerBlocked.filter(acceptsFromOwner))
+  const fromOwnerOk = ['main.tex', 'chapters/intro.tex', 'figures/plot.pdf', 'refs.bib']
+  check('collaborator accepts ordinary files from the owner', fromOwnerOk.every(acceptsFromOwner), fromOwnerOk.filter((p) => !acceptsFromOwner(p)))
 
   // ---- links handed to the system
   check('web and mail links open outside', ['https://ctan.org/pkg/x', 'http://example.com', 'mailto:a@b.c?subject=Hi'].every((u) => SAFE_URL.test(u)))
