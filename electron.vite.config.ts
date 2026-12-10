@@ -10,6 +10,15 @@ const noMonacoServices = {
   load: (id: string) => (/monaco-editor[\\/]esm[\\/]vs[\\/]languages[\\/]features[\\/](typescript|css|html|json)[\\/]register\.js$/.test(id) ? 'export {}' : null)
 }
 
+// Monaco 0.58 bundles its own DOMPurify 3.4.17 (CVE-2026-140391, CVE-2026-144292). Load the project's
+// patched dompurify instead, so the app ships one up-to-date copy. package.json "overrides" makes
+// Monaco's own dompurify dependency that same package, so this import cannot fall back to 3.4.17.
+const monacoUsesOurDompurify = {
+  name: 'kallos:monaco-dompurify',
+  enforce: 'pre' as const,
+  load: (id: string) => (/monaco-editor[\\/]esm[\\/]vs[\\/]base[\\/]browser[\\/]dompurify[\\/]dompurify\.js$/.test(id) ? "export { default } from 'dompurify'" : null)
+}
+
 export default defineConfig({
   main: {
     resolve: { alias: { '@shared': resolve('src/shared') } }
@@ -20,7 +29,7 @@ export default defineConfig({
   renderer: {
     root: 'src/renderer',
     resolve: { alias: { '@shared': resolve('src/shared'), '@': resolve('src/renderer/src') } },
-    plugins: [react(), noMonacoServices],
+    plugins: [react(), noMonacoServices, monacoUsesOurDompurify],
     worker: { format: 'es' },
     build: { chunkSizeWarningLimit: 8000 }
   }
